@@ -16,6 +16,11 @@ app = Flask(__name__)
 app.secret_key = os.environ['SECRET_KEY']
 app.config['SQLALCHEMY_DATABASE_URI'] = os.environ.get('DATABASE_URL', 'sqlite:///users.db')
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+# pool_pre_ping: test a pooled connection is still alive before using it, and
+# transparently reconnect if not. Without this, a hosted Postgres provider
+# (like Supabase's pooler) silently closing an idle connection in the
+# background causes the *next* query to throw instead of just reconnecting.
+app.config['SQLALCHEMY_ENGINE_OPTIONS'] = {'pool_pre_ping': True, 'pool_recycle': 300}
 app.config['UPLOAD_FOLDER'] = 'static/uploads'
 app.config['MAX_CONTENT_LENGTH'] = 8 * 1024 * 1024  # reject any request body over 8MB outright
 
