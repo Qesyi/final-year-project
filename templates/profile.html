@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profile - есть что есть</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        .profile-page { min-height: 100vh; background: #f8f5f0; padding: 7rem 1rem 2rem; }
+        .profile-container { max-width: 900px; margin: 0 auto; display: flex; flex-direction: column; gap: 2rem; }
+        .profile-card { background: white; border-radius: 20px; padding: 2rem; display: flex; align-items: center; gap: 2rem; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+        .profile-pic-wrapper { position: relative; flex-shrink: 0; }
+        .profile-pic-wrapper img { width: 100px; height: 100px; border-radius: 50%; object-fit: cover; border: 4px solid #e8d5b7; }
+        .profile-pic-wrapper label { position: absolute; top: 0; right: 0; background: #8B7355; color: white; border-radius: 50%; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 0.8rem; }
+        .remove-pic-btn { display: block; margin-top: 0.4rem; background: none; border: none; color: #e74c3c; font-size: 0.72rem; cursor: pointer; text-align: center; width: 100%; padding: 2px 0; text-decoration: underline; white-space: nowrap; }
+        .remove-pic-btn:hover { color: #c0392b; }
+        .profile-info h2 { font-size: 1.5rem; font-weight: 700; color: #2c2c2c; margin-bottom: 0.25rem; }
+        .profile-info p { color: #888; font-size: 0.95rem; }
+        .profile-actions { margin-left: auto; display: flex; gap: 1rem; }
+        .btn-edit { padding: 0.6rem 1.4rem; border-radius: 20px; background: #8B7355; color: white; border: none; cursor: pointer; font-size: 0.9rem; font-weight: 600; }
+        .btn-logout { padding: 0.6rem 1.4rem; border-radius: 20px; background: white; color: #e74c3c; border: 2px solid #e74c3c; cursor: pointer; font-size: 0.9rem; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; }
+        .edit-form-card { background: white; border-radius: 20px; padding: 2rem; box-shadow: 0 4px 20px rgba(0,0,0,0.08); display: none; }
+        .edit-form-card h3 { font-size: 1.2rem; font-weight: 700; margin-bottom: 1.5rem; color: #2c2c2c; }
+        .edit-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+        .edit-group { display: flex; flex-direction: column; gap: 0.4rem; }
+        .edit-group label { font-size: 0.85rem; font-weight: 600; color: #666; }
+        .edit-group input { padding: 0.6rem 1rem; border: 1px solid #ddd; border-radius: 10px; font-size: 0.95rem; outline: none; transition: border 0.2s; }
+        .edit-group input:focus { border-color: #8B7355; }
+        .edit-form-actions { display: flex; gap: 1rem; margin-top: 1.5rem; }
+        .btn-save { padding: 0.7rem 2rem; border-radius: 20px; background: #8B7355; color: white; border: none; cursor: pointer; font-size: 0.95rem; font-weight: 600; }
+        .btn-cancel { padding: 0.7rem 2rem; border-radius: 20px; background: #f0f0f0; color: #666; border: none; cursor: pointer; font-size: 0.95rem; }
+        .history-card { background: white; border-radius: 20px; padding: 2rem; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+        .history-card h3 { font-size: 1.2rem; font-weight: 700; margin-bottom: 1.5rem; color: #2c2c2c; }
+        .history-empty { text-align: center; color: #aaa; padding: 2rem; font-size: 0.95rem; }
+        .history-item { border: 1px solid #f0ebe3; border-radius: 14px; padding: 1.2rem; margin-bottom: 1rem; position: relative; }
+        .history-date { font-size: 0.8rem; color: #aaa; margin-bottom: 0.5rem; }
+        .history-ingredients { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.8rem; }
+        .history-tag { background: #f5ede0; color: #8B7355; padding: 0.2rem 0.7rem; border-radius: 20px; font-size: 0.8rem; font-weight: 600; }
+        .history-recipes { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+        .history-recipe-chip { display: flex; align-items: center; gap: 0.4rem; background: #f8f5f0; border-radius: 10px; padding: 0.3rem 0.7rem; font-size: 0.8rem; color: #555; }
+        .history-recipe-chip img { width: 28px; height: 28px; border-radius: 6px; object-fit: cover; }
+        .history-delete { position: absolute; top: 1rem; right: 1rem; background: none; border: none; color: #ddd; cursor: pointer; font-size: 1.1rem; transition: color 0.2s; }
+        .history-delete:hover { color: #e74c3c; }
+        @media (max-width: 600px) { .profile-card { flex-direction: column; text-align: center; } .profile-actions { margin-left: 0; } .edit-grid { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+    <header class="dark-text">
+        <nav>
+            <ul class="nav-left">
+                <li><a href="/#features" data-en="How It Works">How It Works</a></li>
+                <li><a href="/try-ai" data-en="Try AI">Try AI</a></li>
+            </ul>
+            <a href="/" class="logo-static">
+                <img src="{{ url_for('static', filename='logo.png') }}" alt="есть что есть">
+            </a>
+            <ul class="nav-right">
+                <li><a href="#" class="lang-toggle" onclick="toggleLanguage(); return false;">
+                    <svg class="globe-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="2" y1="12" x2="22" y2="12"></line>
+                        <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+                    </svg>
+                    <span id="current-lang">EN</span>
+                </a></li>
+                {% if session.get('user_name') %}
+                <li><a href="/profile" class="login-btn">
+                    <img src="{{ url_for('static', filename=session.get('user_pic', 'default_profile.png')) }}"
+                        style="width:32px; height:32px; border-radius:50%; object-fit:cover; margin-right:6px;">
+                    {{ session['user_name'] }}
+                </a></li>
+                {% else %}
+                <li><a href="/login" class="login-btn">
+                    <svg class="profile-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                        <circle cx="12" cy="7" r="4"></circle>
+                    </svg>
+                    <span data-en="Login">Login</span>
+                </a></li>
+                {% endif %}
+            </ul>
+        </nav>
+    </header>
+
+    <div class="profile-page">
+        <div class="profile-container">
+            <div class="profile-card">
+                <form id="picForm" method="POST" action="/update-profile" enctype="multipart/form-data" style="display:contents;">
+                    <div class="profile-pic-wrapper">
+                        <img id="profilePicPreview" src="{{ url_for('static', filename=user.profile_pic) }}" alt="Profile Picture">
+                        <label for="picInput" title="Change photo">✏️</label>
+                        <input type="file" id="picInput" name="profile_pic" accept="image/*" style="display:none;" onchange="document.getElementById('picForm').submit()">
+                        {% if user.profile_pic != 'default_profile.png' %}
+                        <button type="button" class="remove-pic-btn" onclick="removeProfilePic()" data-en="Remove photo">Remove photo</button>
+                        {% endif %}
+                    </div>
+                </form>
+                <div class="profile-info">
+                    <h2>{{ user.name }}</h2>
+                    <p>{{ user.email }}</p>
+                </div>
+                <div class="profile-actions">
+                    <button class="btn-edit" onclick="toggleEditForm()" data-en="Edit Profile">✏️ Edit Profile</button>
+                    <a href="/logout" class="btn-logout" data-en="Logout">🚪 Logout</a>
+                </div>
+            </div>
+
+            <div class="edit-form-card" id="editFormCard">
+                <h3 data-en="Edit Profile">✏️ Edit Profile</h3>
+                {% if error %}<p style="color:red;text-align:center;margin-bottom:1rem;">{{ error }}</p>{% endif %}
+                <form method="POST" action="/update-profile" enctype="multipart/form-data">
+                    <div class="edit-grid">
+                        <div class="edit-group"><label data-en="Full Name">Full Name</label><input type="text" name="name" value="{{ user.name }}"></div>
+                        <div class="edit-group"><label data-en="Email">Email</label><input type="email" name="email" value="{{ user.email }}"></div>
+                        <div class="edit-group"><label data-en="Current Password">Current Password</label><input type="password" name="current_password" placeholder="Required to change password"></div>
+                        <div class="edit-group"><label data-en="New Password">New Password</label><input type="password" name="new_password" placeholder="Leave blank to keep current"></div>
+                    </div>
+                    <div class="edit-form-actions">
+                        <button type="submit" class="btn-save" data-en="Save Changes">Save Changes</button>
+                        <button type="button" class="btn-cancel" onclick="toggleEditForm()" data-en="Cancel">Cancel</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="history-card">
+                <h3 data-en="My History">📋 My History</h3>
+                {% if history %}
+                    {% for item in history %}
+                    <div class="history-item" id="history-{{ item.id }}">
+                        <button class="history-delete" onclick="deleteHistory({{ item.id }})">✕</button>
+                        <div class="history-date">🕐 {{ item.date }}</div>
+                        <div class="history-ingredients">{% for ingredient in item.ingredients %}<span class="history-tag">{{ ingredient }}</span>{% endfor %}</div>
+                        <div class="history-recipes">{% for recipe in item.recipes %}<div class="history-recipe-chip"><img src="{{ recipe.image }}" alt="{{ recipe.name }}">{{ recipe.name }}</div>{% endfor %}</div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                <div class="history-empty"><p>🍽️ No history yet! Go <a href="/try-ai" style="color:#8B7355;">try the AI</a> to get started.</p></div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <footer><p>&copy; 2025 есть что есть - Final Year Project by Ameer Aqasyah. All rights reserved.</p></footer>
+
+    <script>
+        let currentLanguage = 'en';
+
+        async function translateText(text, targetLang) {
+            try {
+                const prefixMatch = text.match(/^(\d+\.\s*)/);
+                const prefix = prefixMatch ? prefixMatch[1] : '';
+                const cleanText = prefix ? text.replace(prefix, '') : text;
+                const response = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(cleanText)}&langpair=en|${targetLang}`);
+                const data = await response.json();
+                return prefix + data.responseData.translatedText;
+            } catch (error) { return text; }
+        }
+
+        async function toggleLanguage() {
+            currentLanguage = currentLanguage === 'en' ? 'ru' : 'en';
+            const langElement = document.getElementById('current-lang');
+            if (langElement) langElement.textContent = currentLanguage.toUpperCase();
+            const elements = document.querySelectorAll('[data-en]');
+            if (currentLanguage === 'ru') {
+                for (const element of elements) {
+                    const originalText = element.getAttribute('data-en');
+                    if (originalText && originalText.length > 0) {
+                        const translated = await translateText(originalText, 'ru');
+                        if (element.children.length === 0) { element.textContent = translated; }
+                        else { for (const node of element.childNodes) { if (node.nodeType === 3 && node.textContent.trim()) { node.textContent = translated; break; } } }
+                    }
+                }
+            } else {
+                elements.forEach(element => {
+                    const originalText = element.getAttribute('data-en');
+                    if (element.children.length === 0) { element.textContent = originalText; }
+                    else { for (const node of element.childNodes) { if (node.nodeType === 3 && node.textContent.trim()) { node.textContent = originalText; break; } } }
+                });
+            }
+            localStorage.setItem('language', currentLanguage);
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            const savedLang = localStorage.getItem('language');
+            if (savedLang && savedLang !== 'en') { currentLanguage = 'en'; toggleLanguage(); }
+            {% if error %}document.getElementById('editFormCard').style.display = 'block';{% endif %}
+            document.querySelectorAll('a').forEach(link => {
+                link.addEventListener('click', function(e) {
+                    if (this.hostname === window.location.hostname && !this.hasAttribute('onclick') && this.href && !this.href.includes('#')) {
+                        e.preventDefault();
+                        const href = this.href;
+                        document.body.style.opacity = '0';
+                        document.body.style.transform = 'translateY(10px)';
+                        document.body.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
+                        setTimeout(() => window.location.href = href, 300);
+                    }
+                });
+            });
+        });
+
+        function toggleEditForm() {
+            const card = document.getElementById('editFormCard');
+            card.style.display = card.style.display === 'block' ? 'none' : 'block';
+            if (card.style.display === 'block') card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function deleteHistory(id) {
+            fetch(`/delete-history/${id}`, { method: 'POST' }).then(r => r.json()).then(data => {
+                if (data.success) {
+                    const el = document.getElementById(`history-${id}`);
+                    el.style.opacity = '0'; el.style.transition = 'opacity 0.3s';
+                    setTimeout(() => el.remove(), 300);
+                }
+            });
+        }
+
+        function removeProfilePic() {
+            if (!confirm('Remove your profile picture and reset to default?')) return;
+            fetch('/remove-profile-pic', { method: 'POST' })
+            .then(r => r.json())
+            .then(data => {
+                if (data.success) {
+                    // Update the picture preview immediately
+                    document.getElementById('profilePicPreview').src = '/static/default_profile.png';
+                    // Hide the remove button
+                    const btn = document.querySelector('.remove-pic-btn');
+                    if (btn) btn.style.display = 'none';
+                    // Reload to update navbar pic
+                    setTimeout(() => location.reload(), 500);
+                }
+            });
+        }
+    </script>
+</body>
+</html>

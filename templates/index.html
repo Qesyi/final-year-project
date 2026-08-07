@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>есть что есть - AI Food Recognition</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+    <!-- Page Loader -->
+    <div class="loader" id="pageLoader">
+        <div class="loader-top"></div>
+        <div class="loader-bottom"></div>
+    </div>
+    <img class="loader-logo" id="loaderLogo" src="{{ url_for('static', filename='logo.png') }}" alt="loader">
+
+    <!-- Header -->
+    <header>
+        <nav>
+            <ul class="nav-left">
+                <li><a href="#features" data-en="How It Works">How It Works</a></li>
+                <li><a href="/try-ai" data-en="Try AI">Try AI</a></li>
+            </ul>
+            <ul class="nav-right">
+                <li><a href="#" class="lang-toggle" onclick="toggleLanguage(); return false;">
+                    <svg class="globe-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="2" y1="12" x2="22" y2="12"></line>
+                        <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+                    </svg>
+                    <span id="current-lang">EN</span>
+                </a></li>
+                {% if session.get('user_name') %}
+                <li><a href="/profile" class="login-btn">
+                    <img src="{{ url_for('static', filename=session.get('user_pic', 'default_profile.png')) }}"
+                        style="width:32px; height:32px; border-radius:50%; object-fit:cover; margin-right:6px;">
+                    {{ session['user_name'] }}
+                </a></li>
+                {% else %}
+                <li><a href="/login" class="login-btn">
+                    <svg class="profile-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                        <circle cx="12" cy="7" r="4"></circle>
+                    </svg>
+                    <span data-en="Login">Login</span>
+                </a></li>
+                {% endif %}
+            </ul>
+        </nav>
+    </header>
+
+    <!-- Animated Logo -->
+    <a href="/" class="animated-logo">
+        <img src="{{ url_for('static', filename='logo.png') }}" alt="есть что есть">
+    </a>
+
+    <!-- Hero Section -->
+    <section id="home" class="hero">
+        <img src="{{ url_for('static', filename='wpizza.png') }}" alt="Pizza" class="hero-pizza">
+        <div class="hero-slogan hero-slogan-left">
+            <h1 data-en="Waste nothing, create everything">Waste nothing, create everything</h1>
+            <div class="slogan-divider"></div>
+            <p class="slogan-subtitle" data-en="Turn leftover ingredients into culinary masterpieces with AI-powered recipe suggestions">Turn leftover ingredients into culinary masterpieces with AI-powered recipe suggestions</p>
+        </div>
+        <div class="hero-slogan hero-slogan-right">
+            <h1 data-en="From fridge to feast">From fridge to feast</h1>
+            <div class="slogan-divider"></div>
+            <p class="slogan-subtitle" data-en="Smart recipes for every ingredient. No waste, just taste.">Smart recipes for every ingredient. No waste, just taste.</p>
+        </div>
+        <div class="hero-stats">
+            <div class="hero-stat">
+                <span class="hero-stat-number">50+</span>
+                <span class="hero-stat-label" data-en="Ingredients Recognised">Ingredients Recognised</span>
+            </div>
+            <div class="hero-stat-divider"></div>
+            <div class="hero-stat">
+                <span class="hero-stat-number">1000+</span>
+                <span class="hero-stat-label" data-en="Recipes Available">Recipes Available</span>
+            </div>
+            <div class="hero-stat-divider"></div>
+            <div class="hero-stat">
+                <span class="hero-stat-number">&lt; 1s</span>
+                <span class="hero-stat-label" data-en="Recognition Speed">Recognition Speed</span>
+            </div>
+        </div>
+        <div class="scroll-indicator">
+            <span data-en="Scroll to explore">Scroll to explore</span>
+            <div class="scroll-arrow">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+                    <path d="M12 5v14M5 12l7 7 7-7"/>
+                </svg>
+            </div>
+        </div>
+    </section>
+
+    <!-- Features Section -->
+    <section id="features">
+        <div class="features-sticky">
+
+            <!-- Floating food emojis — inside sticky, behind content -->
+            <div class="floating-emojis" aria-hidden="true">
+                <span class="float-emoji" style="left:5%; animation-delay:0s; animation-duration:8s; font-size:2rem;">🍅</span>
+                <span class="float-emoji" style="left:12%; animation-delay:1.5s; animation-duration:10s; font-size:1.5rem;">🥕</span>
+                <span class="float-emoji" style="left:20%; animation-delay:3s; animation-duration:9s; font-size:1.8rem;">🧅</span>
+                <span class="float-emoji" style="left:30%; animation-delay:0.5s; animation-duration:11s; font-size:1.4rem;">🥦</span>
+                <span class="float-emoji" style="left:42%; animation-delay:2s; animation-duration:7s; font-size:2.2rem;">🍋</span>
+                <span class="float-emoji" style="left:55%; animation-delay:4s; animation-duration:9s; font-size:1.6rem;">🧄</span>
+                <span class="float-emoji" style="left:65%; animation-delay:1s; animation-duration:12s; font-size:1.9rem;">🥚</span>
+                <span class="float-emoji" style="left:75%; animation-delay:2.5s; animation-duration:8s; font-size:1.5rem;">🧀</span>
+                <span class="float-emoji" style="left:85%; animation-delay:0.8s; animation-duration:10s; font-size:2rem;">🍗</span>
+                <span class="float-emoji" style="left:92%; animation-delay:3.5s; animation-duration:9s; font-size:1.6rem;">🫑</span>
+                <span class="float-emoji" style="left:8%; animation-delay:5s; animation-duration:11s; font-size:1.4rem;">🍄</span>
+                <span class="float-emoji" style="left:48%; animation-delay:6s; animation-duration:8s; font-size:1.7rem;">🌽</span>
+                <span class="float-emoji" style="left:70%; animation-delay:4.5s; animation-duration:10s; font-size:1.3rem;">🥑</span>
+                <span class="float-emoji" style="left:38%; animation-delay:7s; animation-duration:9s; font-size:1.5rem;">🍓</span>
+                <span class="float-emoji" style="left:88%; animation-delay:6.5s; animation-duration:11s; font-size:1.8rem;">🫐</span>
+            </div>
+
+            <div class="features-header">
+                <h2 data-en="How It Works">How It Works</h2>
+                <div class="features-title-accent"></div>
+                <p class="features-subtitle" data-en="Three simple steps to zero food waste">Three simple steps to zero food waste</p>
+            </div>
+            <div class="features">
+                <div class="feature-card animate-left">
+                    <div class="feature-icon">📸</div>
+                    <h3 data-en="1. Take a Photo">1. Take a Photo</h3>
+                    <p data-en="Snap a picture of the ingredients you have in your kitchen">Snap a picture of the ingredients you have in your kitchen</p>
+                </div>
+                <div class="feature-card animate-down">
+                    <div class="feature-icon">🤖</div>
+                    <h3 data-en="2. AI Recognition">2. AI Recognition</h3>
+                    <p data-en="Our AI analyzes your ingredients and finds matching recipes">Our AI analyzes your ingredients and finds matching recipes</p>
+                </div>
+                <div class="feature-card animate-right">
+                    <div class="feature-icon">👨‍🍳</div>
+                    <h3 data-en="3. Cook & Enjoy">3. Cook & Enjoy</h3>
+                    <p data-en="Follow step-by-step instructions and create amazing dishes">Follow step-by-step instructions and create amazing dishes</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- CTA Section -->
+    <section id="cta" class="cta-section">
+        <div class="cta-content">
+            <h2 class="cta-heading" data-en="Ready to Start Cooking?">Ready to Start Cooking?</h2>
+            <p class="cta-text" data-en="Upload your ingredients and discover recipes you can make right now">Upload your ingredients and discover recipes you can make right now</p>
+            <a href="/try-ai" class="cta-btn-main" data-en="Try It Now">Try It Now</a>
+        </div>
+        <div class="facts-banner">
+            <div class="facts-track">
+                <span class="fact-item">🌍 The average household wastes 30% of food bought</span>
+                <span class="fact-separator">✦</span>
+                <span class="fact-item">🥗 1/3 of all food produced globally is wasted every year</span>
+                <span class="fact-separator">✦</span>
+                <span class="fact-item">💰 Food waste costs the average family $1,500 per year</span>
+                <span class="fact-separator">✦</span>
+                <span class="fact-item">🌱 If food waste were a country, it would be the 3rd largest emitter of greenhouse gases</span>
+                <span class="fact-separator">✦</span>
+                <span class="fact-item">🍽️ 830 million people go hungry while 1.3 billion tonnes of food is wasted annually</span>
+                <span class="fact-separator">✦</span>
+                <span class="fact-item">♻️ Reducing food waste is the #1 solution to fighting climate change</span>
+                <span class="fact-separator">✦</span>
+                <span class="fact-item">🌍 The average household wastes 30% of food bought</span>
+                <span class="fact-separator">✦</span>
+                <span class="fact-item">🥗 1/3 of all food produced globally is wasted every year</span>
+                <span class="fact-separator">✦</span>
+                <span class="fact-item">💰 Food waste costs the average family $1,500 per year</span>
+                <span class="fact-separator">✦</span>
+                <span class="fact-item">🌱 If food waste were a country, it would be the 3rd largest emitter of greenhouse gases</span>
+                <span class="fact-separator">✦</span>
+                <span class="fact-item">🍽️ 830 million people go hungry while 1.3 billion tonnes of food is wasted annually</span>
+                <span class="fact-separator">✦</span>
+                <span class="fact-item">♻️ Reducing food waste is the #1 solution to fighting climate change</span>
+                <span class="fact-separator">✦</span>
+            </div>
+        </div>
+    </section>
+
+    <a href="/try-ai" class="floating-cta-btn" data-en="Try It Now">Try It Now</a>
+
+    <footer>
+        <p>&copy; 2025 есть что есть - Final Year Project by Ameer Aqasyah. All rights reserved.</p>
+    </footer>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign Up - есть что есть</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <header class="dark-text">
+        <nav>
+            <ul class="nav-left">
+                <li><a href="/#features" data-en="How It Works">How It Works</a></li>
+                <li><a href="/try-ai" data-en="Try AI">Try AI</a></li>
+            </ul>
+            <a href="/" class="logo-static">
+                <img src="{{ url_for('static', filename='logo.png') }}" alt="есть что есть">
+            </a>
+            <ul class="nav-right">
+                <li><a href="#" class="lang-toggle" onclick="toggleLanguage(); return false;">
+                    <svg class="globe-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="2" y1="12" x2="22" y2="12"></line>
+                        <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+                    </svg>
+                    <span id="current-lang">EN</span>
+                </a></li>
+                {% if session.get('user_name') %}
+                <li><a href="/profile" class="login-btn">
+                    <img src="{{ url_for('static', filename=session.get('user_pic', 'default_profile.png')) }}"
+                        style="width:32px; height:32px; border-radius:50%; object-fit:cover; margin-right:6px;">
+                    {{ session['user_name'] }}
+                </a></li>
+                {% else %}
+                <li><a href="/login" class="login-btn">
+                    <svg class="profile-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                        <circle cx="12" cy="7" r="4"></circle>
+                    </svg>
+                    <span data-en="Login">Login</span>
+                </a></li>
+                {% endif %}
+            </ul>
+        </nav>
+    </header>
+
+    <section class="auth-container">
+        <div class="auth-box">
+            <h2 data-en="Create Account">Create Account</h2>
+            <p class="auth-subtitle" data-en="Sign up to get started">Sign up to get started</p>
+            <form class="auth-form" method="POST" action="/signup">
+                <div class="form-group">
+                    <label for="name" data-en="Full Name">Full Name</label>
+                    <input type="text" id="name" name="name" required>
+                </div>
+                <div class="form-group">
+                    <label for="email" data-en="Email">Email</label>
+                    <input type="email" id="email" name="email" required>
+                </div>
+                <div class="form-group">
+                    <label for="password" data-en="Password">Password</label>
+                    <input type="password" id="password" name="password" required>
+                </div>
+                <div class="form-group">
+                    <label for="confirm-password" data-en="Confirm Password">Confirm Password</label>
+                    <input type="password" id="confirm-password" name="confirm-password" required>
+                </div>
+                <div class="form-options">
+                    <label class="checkbox-label">
+                        <input type="checkbox" name="terms" required>
+                        <span data-en="I agree to the Terms and Conditions">I agree to the Terms and Conditions</span>
+                    </label>
+                </div>
+                {% if error %}
+                <p style="color:red; text-align:center; margin-bottom:1rem;">{{ error }}</p>
+                {% endif %}
+                <button type="submit" class="submit-btn" data-en="Sign Up">Sign Up</button>
+            </form>
+            <p class="auth-footer">
+                <span data-en="Already have an account?">Already have an account?</span>
+                <a href="/login" class="auth-switch-link" data-en="Log in">Log in</a>
+            </p>
+        </div>
+    </section>
+
+    <footer>
+        <p>&copy; 2025 есть что есть - Final Year Project by Ameer Aqasyah. All rights reserved.</p>
+    </footer>
+
+    <script>
+        let currentLanguage = 'en';
+
+        async function translateText(text, targetLang) {
+            try {
+                const prefixMatch = text.match(/^(\d+\.\s*)/);
+                const prefix = prefixMatch ? prefixMatch[1] : '';
+                const cleanText = prefix ? text.replace(prefix, '') : text;
+                const response = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(cleanText)}&langpair=en|${targetLang}`);
+                const data = await response.json();
+                return prefix + data.responseData.translatedText;
+            } catch (error) { return text; }
+        }
+
+        async function toggleLanguage() {
+            currentLanguage = currentLanguage === 'en' ? 'ru' : 'en';
+            const langElement = document.getElementById('current-lang');
+            if (langElement) langElement.textContent = currentLanguage.toUpperCase();
+            const elements = document.querySelectorAll('[data-en]');
+            if (currentLanguage === 'ru') {
+                for (const element of elements) {
+                    const originalText = element.getAttribute('data-en');
+                    if (originalText && originalText.length > 0) {
+                        const translated = await translateText(originalText, 'ru');
+                        if (element.children.length === 0) {
+                            element.textContent = translated;
+                        } else {
+                            for (const node of element.childNodes) {
+                                if (node.nodeType === 3 && node.textContent.trim()) { node.textContent = translated; break; }
+                            }
+                        }
+                    }
+                }
+            } else {
+                elements.forEach(element => {
+                    const originalText = element.getAttribute('data-en');
+                    if (element.children.length === 0) {
+                        element.textContent = originalText;
+                    } else {
+                        for (const node of element.childNodes) {
+                            if (node.nodeType === 3 && node.textContent.trim()) { node.textContent = originalText; break; }
+                        }
+                    }
+                });
+            }
+            localStorage.setItem('language', currentLanguage);
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            const savedLang = localStorage.getItem('language');
+            if (savedLang && savedLang !== 'en') { currentLanguage = 'en'; toggleLanguage(); }
+            document.querySelectorAll('a').forEach(link => {
+                link.addEventListener('click', function(e) {
+                    if (this.hostname === window.location.hostname && !this.hasAttribute('onclick') && this.href && !this.href.includes('#')) {
+                        e.preventDefault();
+                        const href = this.href;
+                        document.body.style.opacity = '0';
+                        document.body.style.transform = 'translateY(10px)';
+                        document.body.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
+                        setTimeout(() => window.location.href = href, 300);
+                    }
+                });
+            });
+        });
+    </script>
+</body>
+</html>

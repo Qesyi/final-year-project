@@ -1,0 +1,31 @@
+__pycache__/
+*.pyc
+venv/
+.venv/
+env/
+.env
+
+# Training data and artifacts — not needed to serve the app, and these
+# folders alone are 140k+ files combined. Never let this reach a git-based deploy.
+FOOD-INGREDIENTS-detection-1/
+FOOD-MERGED-dataset/
+runs/
+
+# Unused base/checkpoint weights — only food_best.pt is loaded by app.py
+yolov8n.pt
+yolov8m.pt
+yolo26n.pt
+
+# food_best.pt is 148MB — over GitHub's 100MB hard limit. Hosted separately
+# (see deployment step) and fetched at build/runtime instead of committed.
+food_best.pt
+
+# Personal test/scratch files, not part of the app
+test*.jpg
+Gemini_Generated_Image_gibzf1gibzf1gibz.png
+
+# Local SQLite db and generated uploads
+users.db
+static/uploads/
+static.lnk
+temp_upload.jpg

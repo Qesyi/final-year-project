@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Recognition - есть что есть</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body data-logged-in="{{ 'true' if session.get('user_id') else 'false' }}">
+    <header class="dark-text">
+        <nav>
+            <ul class="nav-left">
+                <li><a href="/#features" data-en="How It Works">How It Works</a></li>
+                <li><a href="/try-ai" data-en="Try AI">Try AI</a></li>
+            </ul>
+            <a href="/" class="logo-static">
+                <img src="{{ url_for('static', filename='logo.png') }}" alt="есть что есть">
+            </a>
+            <ul class="nav-right">
+                <li><a href="#" class="lang-toggle" onclick="toggleLanguage(); return false;">
+                    <svg class="globe-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="2" y1="12" x2="22" y2="12"></line>
+                        <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+                    </svg>
+                    <span id="current-lang">EN</span>
+                </a></li>
+                {% if session.get('user_name') %}
+                <li><a href="/profile" class="login-btn">
+                    <img src="{{ url_for('static', filename=session.get('user_pic', 'default_profile.png')) }}"
+                        style="width:32px; height:32px; border-radius:50%; object-fit:cover; margin-right:6px;">
+                    {{ session['user_name'] }}
+                </a></li>
+                {% else %}
+                <li><a href="/login" class="login-btn">
+                    <svg class="profile-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                        <circle cx="12" cy="7" r="4"></circle>
+                    </svg>
+                    <span data-en="Login">Login</span>
+                </a></li>
+                {% endif %}
+            </ul>
+        </nav>
+    </header>
+
+    <section class="ai-container">
+        <div class="ai-content">
+            <h1 data-en="Upload Your Ingredients">Upload Your Ingredients</h1>
+            <p class="ai-subtitle" data-en="Take a photo or upload an image of the food ingredients you have">Take a photo or upload an image of the food ingredients you have</p>
+            <div class="upload-area" id="uploadArea">
+                <svg class="upload-icon" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="17 8 12 3 7 8"></polyline>
+                    <line x1="12" y1="3" x2="12" y2="15"></line>
+                </svg>
+                <h3 data-en="Drag & Drop your image here">Drag & Drop your image here</h3>
+                <p data-en="or">or</p>
+                <input type="file" id="fileInput" accept="image/*" style="display: none;">
+                <div style="display:flex; gap:1rem; justify-content:center; flex-wrap:wrap;">
+                    <label for="fileInput" class="browse-btn" data-en="Browse Files">📁 Browse Files</label>
+                    <button class="browse-btn" id="cameraBtn" onclick="openCamera()" style="border:none;" data-en="Use Camera">📷 Use Camera</button>
+                </div>
+                <p class="file-info" data-en="Supported formats: JPG, PNG, JPEG">Supported formats: JPG, PNG, JPEG</p>
+                <video id="cameraStream" style="display:none; width:100%; border-radius:12px; margin-top:1rem;" autoplay playsinline></video>
+                <button id="captureBtn" style="display:none;" class="analyze-btn" onclick="capturePhoto()" data-en="Take Photo">Take Photo</button>
+                <canvas id="photoCanvas" style="display:none;"></canvas>
+            </div>
+            <div class="image-preview" id="imagePreview" style="display: none;">
+                <img id="previewImg" src="" alt="Preview">
+                <button class="remove-btn" id="removeBtn" data-en="Remove Image">Remove Image</button>
+            </div>
+            <button class="analyze-btn" id="analyzeBtn" style="display: none;" data-en="Analyze Ingredients">Analyze Ingredients</button>
+            <div class="loading-state" id="loadingState" style="display: none;">
+                <div class="spinner"></div>
+                <p data-en="Analyzing your ingredients...">Analyzing your ingredients...</p>
+            </div>
+            <p id="analyzeError" style="display:none; color:#c0392b; text-align:center; margin-top:0.75rem;"></p>
+            <div class="results-section" id="resultsSection" style="display: none;">
+                <h2 data-en="Recognized Ingredients">Recognized Ingredients</h2>
+                <div class="ingredients-list" id="ingredientsList"></div>
+                <h2 data-en="Suggested Recipes">Suggested Recipes</h2>
+                <div class="recipes-grid" id="recipesGrid"></div>
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        <p>&copy; 2025 есть что есть - Final Year Project by Ameer Aqasyah. All rights reserved.</p>
+    </footer>
+
+    <!-- ── Auth Modal ───────────────────────────────────────── -->
+    <div id="authModal" class="auth-modal-overlay">
+        <div class="auth-modal-box">
+            <button class="auth-modal-close" onclick="window.location.href='/'">✕</button>
+            <div class="auth-modal-icon">🔒</div>
+            <h2 class="auth-modal-title">Sign in to continue</h2>
+            <p class="auth-modal-desc">You need an account to use our AI food recognition. It's free and takes less than a minute!</p>
+            <div class="auth-modal-buttons">
+                <a href="/login" class="auth-btn-login">Login</a>
+                <a href="/signup" class="auth-btn-signup">Sign Up Free</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── Recipe Modal ─────────────────────────────────────── -->
+    <div id="recipeModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.7); z-index:1000; justify-content:center; align-items:center;">
+        <div style="background:white; border-radius:16px; padding:2rem; max-width:600px; width:90%; max-height:80vh; overflow-y:auto; position:relative;">
+            <button onclick="closeModal()" style="position:absolute; top:1rem; right:1rem; background:none; border:none; font-size:1.5rem; cursor:pointer;">✕</button>
+            <div id="modalBody"></div>
+        </div>
+    </div>
+
+    <script>
+        // ── Auth Modal ─────────────────────────────────────────
+        document.addEventListener('DOMContentLoaded', function () {
+            const isLoggedIn = document.body.dataset.loggedIn === 'true';
+            if (!isLoggedIn) {
+                setTimeout(() => {
+                    document.getElementById('authModal').classList.add('active');
+                }, 300);
+            }
+        });
+
+        // ── Language ───────────────────────────────────────────
+        let currentLanguage = 'en';
+
+        async function translateText(text, targetLang) {
+            try {
+                const prefixMatch = text.match(/^(\d+\.\s*)/);
+                const prefix = prefixMatch ? prefixMatch[1] : '';
+                const cleanText = prefix ? text.replace(prefix, '') : text;
+                const response = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(cleanText)}&langpair=en|${targetLang}`);
+                const data = await response.json();
+                return prefix + data.responseData.translatedText;
+            } catch (error) { return text; }
+        }
+
+        async function toggleLanguage() {
+            currentLanguage = currentLanguage === 'en' ? 'ru' : 'en';
+            const langElement = document.getElementById('current-lang');
+            if (langElement) langElement.textContent = currentLanguage.toUpperCase();
+            const elements = document.querySelectorAll('[data-en]');
+            if (currentLanguage === 'ru') {
+                for (const element of elements) {
+                    const originalText = element.getAttribute('data-en');
+                    if (originalText && originalText.length > 0) {
+                        const translated = await translateText(originalText, 'ru');
+                        if (element.children.length === 0) {
+                            element.textContent = translated;
+                        } else {
+                            for (const node of element.childNodes) {
+                                if (node.nodeType === 3 && node.textContent.trim()) { node.textContent = translated; break; }
+                            }
+                        }
+                    }
+                }
+            } else {
+                elements.forEach(element => {
+                    const originalText = element.getAttribute('data-en');
+                    if (element.children.length === 0) {
+                        element.textContent = originalText;
+                    } else {
+                        for (const node of element.childNodes) {
+                            if (node.nodeType === 3 && node.textContent.trim()) { node.textContent = originalText; break; }
+                        }
+                    }
+                });
+            }
+            localStorage.setItem('language', currentLanguage);
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            const savedLang = localStorage.getItem('language');
+            if (savedLang && savedLang !== 'en') { currentLanguage = 'en'; toggleLanguage(); }
+            document.querySelectorAll('a').forEach(link => {
+                link.addEventListener('click', function (e) {
+                    if (this.hostname === window.location.hostname && !this.hasAttribute('onclick') && this.href && !this.href.includes('#')) {
+                        e.preventDefault();
+                        const href = this.href;
+                        document.body.style.opacity = '0';
+                        document.body.style.transform = 'translateY(10px)';
+                        document.body.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
+                        setTimeout(() => window.location.href = href, 300);
+                    }
+                });
+            });
+        });
+
+        // ── Upload & Preview ───────────────────────────────────
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const imagePreview = document.getElementById('imagePreview');
+        const previewImg = document.getElementById('previewImg');
+        const removeBtn = document.getElementById('removeBtn');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const loadingState = document.getElementById('loadingState');
+        const resultsSection = document.getElementById('resultsSection');
+
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            uploadArea.addEventListener(eventName, preventDefaults, false);
+            document.body.addEventListener(eventName, preventDefaults, false);
+        });
+        function preventDefaults(e) { e.preventDefault(); e.stopPropagation(); }
+        ['dragenter', 'dragover'].forEach(e => uploadArea.addEventListener(e, () => uploadArea.classList.add('drag-over'), false));
+        ['dragleave', 'drop'].forEach(e => uploadArea.addEventListener(e, () => uploadArea.classList.remove('drag-over'), false));
+        uploadArea.addEventListener('drop', (e) => handleFiles(e.dataTransfer.files), false);
+        fileInput.addEventListener('change', (e) => handleFiles(e.target.files));
+
+        function handleFiles(files) {
+            if (files.length > 0 && files[0].type.startsWith('image/')) displayImage(files[0]);
+        }
+
+        function displayImage(file) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                previewImg.src = e.target.result;
+                uploadArea.style.display = 'none';
+                imagePreview.style.display = 'block';
+                analyzeBtn.style.display = 'block';
+                resultsSection.style.display = 'none';
+            };
+            reader.readAsDataURL(file);
+        }
+
+        removeBtn.addEventListener('click', () => {
+            previewImg.src = ''; fileInput.value = '';
+            uploadArea.style.display = 'flex'; imagePreview.style.display = 'none';
+            analyzeBtn.style.display = 'none'; resultsSection.style.display = 'none';
+            document.getElementById('cameraBtn').style.display = 'block';
+            document.getElementById('cameraStream').style.display = 'none';
+            document.getElementById('captureBtn').style.display = 'none';
+        });
+
+        analyzeBtn.addEventListener('click', () => analyzeImage());
+
+        function showAnalyzeError(message) {
+            loadingState.style.display = 'none';
+            analyzeBtn.style.display = 'block';
+            const errorEl = document.getElementById('analyzeError');
+            errorEl.textContent = message;
+            errorEl.style.display = 'block';
+        }
+
+        function submitImageForAnalysis(file) {
+            document.getElementById('analyzeError').style.display = 'none';
+            analyzeBtn.style.display = 'none';
+            loadingState.style.display = 'block';
+            const formData = new FormData();
+            formData.append('image', file);
+            fetch('/analyze', { method: 'POST', body: formData })
+                .then(async r => {
+                    const data = await r.json();
+                    if (!r.ok) throw new Error(data.error || 'Something went wrong analyzing that image.');
+                    loadingState.style.display = 'none';
+                    displayResults(data);
+                })
+                .catch(err => {
+                    console.error(err);
+                    showAnalyzeError(err.message || 'Something went wrong. Please try again.');
+                });
+        }
+
+        function analyzeImage() {
+            submitImageForAnalysis(fileInput.files[0]);
+        }
+
+        let currentIngredients = [];
+
+        function recipeCardHTML(recipe) {
+            return `<div class="recipe-card">
+                <img src="${recipe.image}" alt="${recipe.name}">
+                <div class="recipe-card-body">
+                    <h3>${recipe.name}</h3>
+                    <button class="view-recipe-btn" onclick="viewRecipe(${recipe.id})">View Recipe</button>
+                </div>
+            </div>`;
+        }
+
+        function displayResults(data) {
+            currentIngredients = data.ingredients;
+            renderIngredients();
+            document.getElementById('recipesGrid').innerHTML = data.recipes.map(recipeCardHTML).join('');
+            resultsSection.style.display = 'block';
+        }
+
+        function renderIngredients() {
+            document.getElementById('ingredientsList').innerHTML = currentIngredients.map(i =>
+                `<div class="ingredient-tag">${i}<span onclick="removeIngredient('${i}')" style="margin-left:6px;cursor:pointer;font-weight:bold;color:#999;">✕</span></div>`
+            ).join('') + `<div style="display:inline-flex;align-items:center;gap:6px;margin-top:8px;">
+                <input id="newIngredientInput" type="text" placeholder="Add ingredient..." onkeydown="if(event.key==='Enter') addIngredient()" style="padding:6px 10px;border-radius:20px;border:1px solid #ccc;font-size:0.9rem;outline:none;">
+                <button onclick="addIngredient()" style="padding:6px 12px;border-radius:20px;background:#8B7355;color:white;border:none;cursor:pointer;font-size:0.9rem;">Add</button>
+            </div>`;
+        }
+
+        function removeIngredient(i) { currentIngredients = currentIngredients.filter(x => x !== i); renderIngredients(); searchRecipesForIngredients(); }
+
+        function addIngredient() {
+            const input = document.getElementById('newIngredientInput');
+            const value = input.value.trim().toLowerCase();
+            if (value && !currentIngredients.includes(value)) { currentIngredients.push(value); renderIngredients(); searchRecipesForIngredients(); }
+            input.value = '';
+        }
+
+        function searchRecipesForIngredients() {
+            document.getElementById('recipesGrid').innerHTML = '<div class="spinner"></div>';
+            fetch('/recipes-by-ingredients', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ingredients: currentIngredients }) })
+                .then(async r => {
+                    const data = await r.json();
+                    if (!r.ok) throw new Error(data.error || 'Could not load recipes.');
+                    document.getElementById('recipesGrid').innerHTML = data.recipes.map(recipeCardHTML).join('');
+                })
+                .catch(err => {
+                    console.error(err);
+                    document.getElementById('recipesGrid').innerHTML = `<p style="color:#c0392b;">${err.message}</p>`;
+                });
+        }
+
+        function viewRecipe(recipeId) {
+            document.getElementById('modalBody').innerHTML = '<div class="spinner"></div>';
+            document.getElementById('recipeModal').style.display = 'flex';
+            fetch(`/recipe/${recipeId}`)
+                .then(async r => {
+                    const recipe = await r.json();
+                    if (!r.ok) throw new Error(recipe.error || 'Could not load this recipe.');
+                    document.getElementById('modalBody').innerHTML = `
+                        <img src="${recipe.image}" alt="${recipe.name}" style="width:100%;border-radius:12px;margin-bottom:1rem;">
+                        <h2>${recipe.name}</h2>
+                        <div style="display:flex;gap:1rem;margin:1rem 0;"><span>⏱️ ${recipe.time} mins</span><span>🍽️ Serves ${recipe.servings}</span></div>
+                        <h3>Ingredients</h3><ul style="margin-bottom:1rem;">${recipe.ingredients.map(ing => `<li>${ing}</li>`).join('')}</ul>
+                        <h3>Instructions</h3><ol>${recipe.instructions.map(step => `<li style="margin-bottom:0.5rem;">${step}</li>`).join('')}</ol>`;
+                })
+                .catch(err => {
+                    console.error(err);
+                    document.getElementById('modalBody').innerHTML = `<p style="color:#c0392b;">${err.message}</p>`;
+                });
+        }
+
+        function closeModal() { document.getElementById('recipeModal').style.display = 'none'; }
+
+        // ── Camera ─────────────────────────────────────────────
+        let stream = null;
+
+        function openCamera() {
+            navigator.mediaDevices.getUserMedia({ video: true }).then(s => {
+                stream = s;
+                const video = document.getElementById('cameraStream');
+                video.srcObject = stream; video.style.display = 'block';
+                document.getElementById('captureBtn').style.display = 'block';
+                document.getElementById('cameraBtn').style.display = 'none';
+            }).catch(err => alert('Could not access camera: ' + err.message));
+        }
+
+        function capturePhoto() {
+            const video = document.getElementById('cameraStream');
+            const canvas = document.getElementById('photoCanvas');
+            canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+            canvas.getContext('2d').drawImage(video, 0, 0);
+            stream.getTracks().forEach(t => t.stop());
+            video.style.display = 'none'; document.getElementById('captureBtn').style.display = 'none';
+            canvas.toBlob(blob => {
+                const file = new File([blob], 'camera_photo.jpg', { type: 'image/jpeg' });
+                previewImg.src = canvas.toDataURL('image/jpeg');
+                uploadArea.style.display = 'none'; imagePreview.style.display = 'block';
+                submitImageForAnalysis(file);
+            }, 'image/jpeg');
+        }
+    </script>
+</body>
+</html>
