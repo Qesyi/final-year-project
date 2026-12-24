@@ -2,10 +2,6 @@
 
 The name is a Russian pun that doesn't survive translation cleanly, but the short version: "есть" means both "to eat" and "there is/there exists," so "есть что есть" reads two ways at once — "there's something to eat" and "eat what there is." Which is basically the app's whole pitch: point a camera at whatever's sitting in your fridge, and it tells you what you can cook with it.
 
-## Demo
-
-*(short screen recording coming soon — showing the upload → detection → recipes flow end to end)*
-
 ## What it actually does
 
 You upload a photo (or use your webcam) of your ingredients, and a YOLOv8 model I fine-tuned myself picks out what's in the frame — tomatoes, capsicum, whatever. Those detections show up as editable tags, so if the model misses something or gets it wrong, you can remove a tag or type in what it missed before searching. From there it hits the Spoonacular API and pulls back real recipes you can actually make, each with a full ingredients list and step-by-step instructions. AI recognition requires an account — every search gets saved to your profile automatically, so you can look back at what you've cooked.
@@ -16,7 +12,7 @@ Here's roughly what a run looks like: you drop in a photo of two tomatoes, it co
 
 This is the part I actually spent most of my time on. I started from a 120-class food ingredient dataset on Roboflow (~24k source images, CC BY 4.0), then wrote a script to merge in a second dataset — NutriLens — matching up overlapping classes by name and remapping the rest, which roughly doubled the training set to about 44k training images across the same 120 classes. I fine-tuned YOLOv8m on the merged set for 100 epochs (with early-stopping patience so it wouldn't overtrain), which took about a day and a half running locally on my GPU.
 
-Final numbers on the validation set: **91.4% mAP50**, **85.5% mAP50-95**, **95.5% precision**, **88.3% recall**. Training curves and a confusion matrix are in `runs/detect/food_ingredients_v4/` if you want to see how it got there — precision climbs fast in the first ~10 epochs and the model spends the rest of the run mostly tightening up recall and localization.
+Final numbers on the validation set: **91.4% mAP50**, **85.5% mAP50-95**, **95.5% precision**, **88.3% recall**. Precision climbs fast in the first ~10 epochs and the model spends the rest of the run mostly tightening up recall and localization.
 
 Worth being honest about: this is validated on the dataset's own held-out split, not on messy real-world kitchen photos with bad lighting or weird angles, so real-world accuracy on any given photo will vary — that's part of why the ingredient tags are editable instead of locked.
 
