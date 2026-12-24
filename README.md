@@ -2,6 +2,8 @@
 
 The name is a Russian pun that doesn't survive translation cleanly, but the short version: "есть" means both "to eat" and "there is/there exists," so "есть что есть" reads two ways at once — "there's something to eat" and "eat what there is." Which is basically the app's whole pitch: point a camera at whatever's sitting in your fridge, and it tells you what you can cook with it.
 
+![есть что есть home page](static/readme-screenshot.png)
+
 ## What it actually does
 
 You upload a photo (or use your webcam) of your ingredients, and a YOLOv8 model I fine-tuned myself picks out what's in the frame — tomatoes, capsicum, whatever. Those detections show up as editable tags, so if the model misses something or gets it wrong, you can remove a tag or type in what it missed before searching. From there it hits the Spoonacular API and pulls back real recipes you can actually make, each with a full ingredients list and step-by-step instructions. AI recognition requires an account — every search gets saved to your profile automatically, so you can look back at what you've cooked.
